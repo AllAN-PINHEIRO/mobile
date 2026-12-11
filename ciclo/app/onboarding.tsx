@@ -89,12 +89,19 @@ export default function Onboarding() {
     );
   }
 
-  function atualizarDetalhe(chave: string, campo: keyof DetalhePeca, valor: string) {
-    setDetalhes((atual) => ({
+function atualizarDetalhe(chave: string, campo: keyof DetalhePeca, valor: string) {
+  setDetalhes((atual) => {
+    const detalheAtual = atual[chave] ?? { data: '', km: '' };
+
+    return {
       ...atual,
-      [chave]: { data: '', km: '', ...atual[chave], [campo]: valor },
-    }));
-  }
+      [chave]: {
+        ...detalheAtual,
+        [campo]: valor,
+      },
+    };
+  });
+}
 
   async function handleContinuarModelo() {
     if (!modelo.trim()) {
