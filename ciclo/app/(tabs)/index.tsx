@@ -9,12 +9,13 @@ import { getBikeId } from '@/utils/bike';
 import { CardSaudeBike } from '@/components/CardSaudeBike';
 
 type StatusPeca = 'bom' | 'medio' | 'ruim';
+type StatusOficial = StatusPeca | 'verificar';
 
 type PecaStatus = {
   id: string;
   nome: string;
-  vidaRestante: number;
-  status: StatusPeca;
+  vidaRestante: number | null;
+  status: StatusOficial;
   comunidade: {
     tipoBike: string;
     totalTrocas: number;
@@ -40,15 +41,20 @@ const ROTULOS_TIPO: Record<string, string> = {
 };
 
 function calcularIndicadorSaude(
-  itens: { nome: string; vidaRestante: number; status: StatusPeca }[]
+  itens: { nome: string; vidaRestante: number | null; status: StatusOficial }[]
 ) {
+  // Peças "a verificar" (histórico desconhecido) não têm porcentagem e ficam fora da média,
+  // mas entram na lista de atenção
+  const comPorcentagem = itens.filter((p) => p.vidaRestante !== null);
   const media =
-    itens.length > 0
-      ? itens.reduce((soma, p) => soma + p.vidaRestante, 0) / itens.length
-      : 100;
+    comPorcentagem.length > 0
+      ? comPorcentagem.reduce((soma, p) => soma + (p.vidaRestante ?? 0), 0) / comPorcentagem.length
+      : itens.length > 0
+        ? null
+        : 100;
 
   const urgentes = itens.filter((p) => p.status === 'ruim');
-  const emAtencao = itens.filter((p) => p.status === 'medio');
+  const emAtencao = itens.filter((p) => p.status === 'medio' || p.status === 'verificar');
 
   let corStatus = '#34C759';
   let textoStatus = 'Bike em Ótimo Estado';

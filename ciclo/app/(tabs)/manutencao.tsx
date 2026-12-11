@@ -8,10 +8,12 @@ import { API_URL } from '@/constants/api';
 import { getBikeId } from '@/utils/bike';
 
 type StatusPeca = 'bom' | 'medio' | 'ruim';
+type StatusOficial = StatusPeca | 'verificar';
 
 type DadosComunidade = {
   tipoBike: string;
   totalTrocas: number;
+  amostrasDescartadas: number;
   limiteMin: number;
   limiteMax: number;
   menorDuracao: number | null;
@@ -27,9 +29,11 @@ type PecaStatus = {
   unidade: 'km' | 'meses';
   desgaste: number;
   limiteMax: number | null;
-  vidaRestante: number;
-  status: StatusPeca;
+  vidaRestante: number | null;
+  status: StatusOficial;
+  historicoConhecido: boolean;
   comunidade: DadosComunidade | null;
+  registrosComunidade: { total: number; minimo: number; descartados: number };
   sinaisDesgaste: string;
   observacao: string | null;
 };
@@ -46,7 +50,8 @@ const ICONES: Record<string, string> = {
   quadro: 'cube-outline',
 };
 
-const ESTADOS: Record<StatusPeca, { cor: string; texto: string }> = {
+const ESTADOS: Record<StatusOficial, { cor: string; texto: string }> = {
+  verificar: { cor: '#8E8E93', texto: 'A verificar' },
   bom: { cor: '#34C759', texto: 'Em bom estado' },
   medio: { cor: '#FF9500', texto: 'Planejar troca' },
   ruim: { cor: '#FF3B30', texto: 'Troca urgente' },
@@ -117,19 +122,28 @@ export default function Manutencao() {
         </View>
 
         {/* 1. Vida útil pelo Padrão Oficial */}
-        <View style={styles.infoContainer}>
-          <Text style={styles.infoText}>{usoPadrao}</Text>
-          <Text style={[styles.porcentagemText, { color: cor }]}>{item.vidaRestante}% Vida útil</Text>
-        </View>
+        {item.vidaRestante === null ? (
+          <Text style={styles.verificarText}>
+            Histórico desconhecido: a peça já estava na bike quando ela foi cadastrada. Verifique o desgaste
+            pelos sinais abaixo. A contagem passa a valer a partir da primeira troca.
+          </Text>
+        ) : (
+          <>
+            <View style={styles.infoContainer}>
+              <Text style={styles.infoText}>{usoPadrao}</Text>
+              <Text style={[styles.porcentagemText, { color: cor }]}>{item.vidaRestante}% Vida útil</Text>
+            </View>
 
-        <View style={styles.barraFundo}>
-          <View
-            style={[
-              styles.barraProgresso,
-              { width: `${item.vidaRestante}%` as DimensionValue, backgroundColor: cor }
-            ]}
-          />
-        </View>
+            <View style={styles.barraFundo}>
+              <View
+                style={[
+                  styles.barraProgresso,
+                  { width: `${item.vidaRestante}%` as DimensionValue, backgroundColor: cor }
+                ]}
+              />
+            </View>
+          </>
+        )}
 
         {/* 2. Vida útil pela Média Dinâmica da Comunidade */}
         <View style={styles.comunidadeContainer}>
@@ -139,7 +153,10 @@ export default function Manutencao() {
                 <View style={styles.comunidadeTituloRow}>
                   <Ionicons name="people-outline" size={15} color="#007AFF" />
                   <Text style={styles.comunidadeTitulo}>
-                    Comunidade ({rotuloTipo} · {com.totalTrocas} {com.totalTrocas === 1 ? 'troca' : 'trocas'})
+                    Comunidade ({rotuloTipo} · {com.totalTrocas} {com.totalTrocas === 1 ? 'troca' : 'trocas'}
+                    {com.amostrasDescartadas > 0
+                      ? ` · ${com.amostrasDescartadas} ${com.amostrasDescartadas === 1 ? 'desconsiderada' : 'desconsideradas'}`
+                      : ''})
                   </Text>
                 </View>
                 <Text style={[styles.comunidadeStatus, { color: estadoCom.cor }]}>
@@ -169,7 +186,11 @@ export default function Manutencao() {
             <View style={styles.comunidadeVaziaRow}>
               <Ionicons name="people-outline" size={15} color="#888" />
               <Text style={styles.comunidadeVaziaText}>
-                Comunidade ({rotuloTipo}): sem trocas registradas ainda
+                {item.registrosComunidade.total === 0
+                  ? `Comunidade (${rotuloTipo}): sem trocas registradas ainda`
+                  : item.registrosComunidade.total < item.registrosComunidade.minimo
+                    ? `Comunidade (${rotuloTipo}): ${item.registrosComunidade.total} de ${item.registrosComunidade.minimo} registros necessários`
+                    : `Comunidade (${rotuloTipo}): disponível após a primeira troca desta peça`}
               </Text>
             </View>
           )}
@@ -333,6 +354,12 @@ const styles = StyleSheet.create({
   comunidadeStatus: {
     fontSize: 12,
     fontWeight: '600',
+  },
+  verificarText: {
+    fontSize: 13,
+    color: '#555',
+    lineHeight: 18,
+    marginBottom: 4,
   },
   comunidadeVaziaRow: {
     flexDirection: 'row',

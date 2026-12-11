@@ -12,7 +12,7 @@ type Componente = { id: string; chave: string; nome: string };
 type DetalhePeca = { data: string; km: string };
 type PecaPayload = { chave: string; data: string; kmInstalacao?: number };
 
-type Etapa = 'modelo' | 'marca-tipo' | 'apelido-ano' | 'manutencao' | 'pecas' | 'detalhes';
+type Etapa = 'modelo' | 'marca-tipo' | 'apelido-ano' | 'nova' | 'manutencao' | 'pecas' | 'detalhes';
 
 export default function Onboarding() {
   const router = useRouter();
@@ -40,6 +40,7 @@ export default function Onboarding() {
   const [pecasSelecionadas, setPecasSelecionadas] = useState<string[]>([]); // guarda a "chave" do componente
   const [detalhes, setDetalhes] = useState<Record<string, DetalhePeca>>({});
   const [enviando, setEnviando] = useState(false);
+  const [bikeNova, setBikeNova] = useState(false);
 
   useEffect(() => {
     async function carregarCatalogo() {
@@ -149,7 +150,7 @@ function atualizarDetalhe(chave: string, campo: keyof DetalhePeca, valor: string
       alert('Informe a quilometragem atual apenas com números');
       return;
     }
-    setEtapa('manutencao');
+    setEtapa('nova');
   }
 
   function handleContinuarPecas() {
@@ -160,7 +161,12 @@ function atualizarDetalhe(chave: string, campo: keyof DetalhePeca, valor: string
     setEtapa('detalhes');
   }
 
-  async function finalizarCadastro(pecas: PecaPayload[]) {
+  // Converte o km atual digitado em número (vazio = 0)
+  function kmAtualNumero() {
+    return kmAtual ? parseFloat(kmAtual.replace(',', '.')) : 0;
+  }
+
+  async function finalizarCadastro(pecas: PecaPayload[], nova: boolean = bikeNova) {
     setEnviando(true);
     try {
       const response = await axios.post(`${API_URL}/bikes`, {
@@ -170,8 +176,9 @@ function atualizarDetalhe(chave: string, campo: keyof DetalhePeca, valor: string
         modelo,
         marca: modeloReaproveitado ? undefined : marca,
         tipo: modeloReaproveitado ? undefined : tipo,
-        kmAtual: kmAtual ? parseFloat(kmAtual.replace(',', '.')) : 0,
+        kmAtual: kmAtualNumero(),
         pecas,
+        bikeNova: nova,
       });
 
       // Guarda a bike ativa caso ainda não exista uma
@@ -189,7 +196,7 @@ function atualizarDetalhe(chave: string, campo: keyof DetalhePeca, valor: string
       }
     } catch (error: any) {
       console.log(error?.message);
-      alert('Erro ao cadastrar a bike');
+      alert(error?.response?.data?.error ?? 'Erro ao cadastrar a bike');
     } finally {
       setEnviando(false);
     }
@@ -215,9 +222,21 @@ function atualizarDetalhe(chave: string, campo: keyof DetalhePeca, valor: string
       }
 
       const [, dia, mes, anoData] = partes;
+      const dataInformada = `${anoData}-${mes}-${dia}`;
+      const hoje = new Date();
+      const hojeTexto = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
+      if (dataInformada > hojeTexto) {
+        alert(`A data de "${nome}" não pode ser uma data futura`);
+        return;
+      }
+      if (kmTexto && parseFloat(kmTexto) > kmAtualNumero()) {
+        alert(`O km de instalação de "${nome}" não pode ser maior que o km atual da bike`);
+        return;
+      }
+
       pecas.push({
         chave,
-        data: `${anoData}-${mes}-${dia}`,
+        data: dataInformada,
         kmInstalacao: kmTexto ? parseFloat(kmTexto) : undefined,
       });
     }
@@ -314,15 +333,47 @@ function atualizarDetalhe(chave: string, campo: keyof DetalhePeca, valor: string
         </View>
       )}
 
+      {etapa === 'nova' && (
+        <View>
+          <TouchableOpacity onPress={() => setEtapa('apelido-ano')}>
+            <Text style={styles.voltar}>‹ Voltar</Text>
+          </TouchableOpacity>
+          <Text style={styles.pergunta}>A bike é nova (nunca foi usada)?</Text>
+          <TouchableOpacity
+            style={styles.button}
+            onPress={() => {
+              setBikeNova(true);
+              finalizarCadastro([], true);
+            }}
+            disabled={enviando}>
+            <Text style={styles.buttonText}>{enviando ? 'Enviando...' : 'Sim, é nova'}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.button, styles.buttonSecundario]}
+            onPress={() => {
+              setBikeNova(false);
+              setEtapa('manutencao');
+            }}>
+            <Text style={styles.buttonText}>Não, já foi usada</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
       {etapa === 'manutencao' && (
         <View>
+          <TouchableOpacity onPress={() => setEtapa('nova')}>
+            <Text style={styles.voltar}>‹ Voltar</Text>
+          </TouchableOpacity>
           <Text style={styles.pergunta}>Você trocou ou fez manutenção em alguma peça recentemente?</Text>
+          <Text style={styles.aviso}>
+            As peças sem histórico informado aparecerão como &quot;a verificar&quot; até a primeira troca.
+          </Text>
           <TouchableOpacity style={styles.button} onPress={() => setEtapa('pecas')}>
             <Text style={styles.buttonText}>Sim</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.button, styles.buttonSecundario]}
-            onPress={() => finalizarCadastro([])}
+            onPress={() => finalizarCadastro([], false)}
             disabled={enviando}>
             <Text style={styles.buttonText}>{enviando ? 'Enviando...' : 'Não'}</Text>
           </TouchableOpacity>

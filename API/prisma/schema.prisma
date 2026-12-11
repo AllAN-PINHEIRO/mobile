@@ -65,6 +65,9 @@ model Peca {
   kmLimite         Float?
   ultimaManutencao DateTime?
   criadaEm         DateTime?
+  // false quando a bike foi cadastrada usada e o usuário não informou o histórico da peça.
+  // Ausente (null) em peças antigas: tratado como histórico conhecido.
+  historicoConhecido Boolean?
   bikeId           String                @db.ObjectId
   bike             Bike                  @relation(fields: [bikeId], references: [id])
   componenteId     String?               @db.ObjectId
@@ -86,6 +89,8 @@ model HistoricoManutencao {
   km        Float // Quilometragem da bike no momento do serviço
   data      DateTime @default(now())
   tipo      String // "rotina" ou "troca"
+  componenteChave String? // componente trocado (apenas em trocas)
+  motivo    String? // "desgaste" | "acidente" | "defeito" | "melhoria" (apenas em trocas)
   bikeId    String   @db.ObjectId
   bike      Bike     @relation(fields: [bikeId], references: [id])
 }
@@ -99,9 +104,24 @@ model MediaComunidade {
   mediaVidaUtil Float                @default(0)
   menorDuracao  Float?
   maiorDuracao  Float?
+  amostrasConsideradas Int?        // amostras usadas na média (dentro das cercas de Tukey)
+  amostrasDescartadas  Int?        // amostras fora das cercas de Tukey
   atualizadoEm  DateTime             @updatedAt
   componenteId  String               @db.ObjectId
   componente    ComponenteReferencia @relation(fields: [componenteId], references: [id])
 
   @@unique([componenteId, tipoBike])
+}
+// Cada troca por desgaste válida vira uma amostra anônima de durabilidade.
+// Guardar as amostras individuais permite aplicar o filtro de valores discrepantes (Tukey).
+model AmostraComunidade {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  componenteId String   @db.ObjectId
+  tipoBike     String
+  unidade      String
+  duracao      Float
+  manutencaoId String?  @db.ObjectId
+  criadaEm     DateTime @default(now())
+
+  @@index([componenteId, tipoBike])
 }

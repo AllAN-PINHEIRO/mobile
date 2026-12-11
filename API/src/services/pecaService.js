@@ -1,6 +1,7 @@
 import prisma from '../lib/prisma.js';
 import { normalizarTipo } from '../constants/tiposBike.js';
 import comunidadeService from './comunidadeService.js';
+import { N_MIN, trocaAlimentaMedia, ErroValidacao } from './regrasComunidade.js';
 
 /* Nomes usados no onboarding antigo, para ligar peças já cadastradas ao catálogo */
 const NOMES_LEGADOS = {
@@ -83,18 +84,36 @@ function calcularStatus(peca, bike, componente, mediaComunidade) {
         desgaste = Math.max(0, bike.kmAtual - peca.kmInstalacao);
     }
 
+    // Peça de bike usada sem histórico informado: o desgaste real é desconhecido (item 11)
+    const historicoConhecido = peca.historicoConhecido !== false;
+
     // 1. Cálculo Padrão (Referência Oficial)
     let status = 'bom';
     let vidaRestante = 100;
-    if (limites) {
+    if (!historicoConhecido) {
+        status = 'verificar';
+        vidaRestante = null;
+    } else if (limites) {
         vidaRestante = Math.max(0, Math.round(100 - (desgaste / limites.max) * 100));
         if (desgaste >= limites.max) status = 'ruim';
         else if (desgaste >= limites.min) status = 'medio';
     }
 
     // 2. Cálculo Comunidade (Média dinâmica dos usuários para o mesmo tipo de bike)
+    // Só é usada quando há pelo menos N_MIN trocas válidas (item 9)
+    const registrosComunidade = {
+        total: mediaComunidade?.totalTrocas ?? 0,
+        minimo: N_MIN,
+        descartados: mediaComunidade?.amostrasDescartadas ?? 0
+    };
+
     let comunidade = null;
-    if (mediaComunidade && mediaComunidade.totalTrocas > 0 && mediaComunidade.mediaVidaUtil > 0) {
+    if (
+        historicoConhecido &&
+        mediaComunidade &&
+        mediaComunidade.totalTrocas >= N_MIN &&
+        mediaComunidade.mediaVidaUtil > 0
+    ) {
         const comMax = mediaComunidade.mediaVidaUtil;
         const comMin = comMax * 0.75; // Mesmo critério de 75% para faixa de atenção
         const comVidaRestante = Math.max(0, Math.round(100 - (desgaste / comMax) * 100));
@@ -106,6 +125,7 @@ function calcularStatus(peca, bike, componente, mediaComunidade) {
         comunidade = {
             tipoBike: tipo,
             totalTrocas: mediaComunidade.totalTrocas,
+            amostrasDescartadas: mediaComunidade.amostrasDescartadas ?? 0,
             limiteMin: Math.round(comMin * 10) / 10,
             limiteMax: Math.round(comMax * 10) / 10,
             menorDuracao: mediaComunidade.menorDuracao != null ? Math.round(mediaComunidade.menorDuracao * 10) / 10 : null,
@@ -125,7 +145,9 @@ function calcularStatus(peca, bike, componente, mediaComunidade) {
         limiteMax: limites?.max ?? null,
         vidaRestante,
         status,
+        historicoConhecido,
         comunidade,
+        registrosComunidade,
         sinaisDesgaste: componente.sinaisDesgaste,
         observacao: componente.observacao ?? null,
         fonte: componente.fonte
@@ -171,8 +193,8 @@ async function getStatusByBike(bikeId) {
     };
 }
 
-/* Registra a troca: calcula quanto a peça anterior durou para a média da comunidade e reinicia o desgaste */
-async function registrarTroca({ bikeId, componenteChave, km, data }) {
+/* Busca a peça da bike correspondente a um componente do catálogo */
+async function buscarPeca(bikeId, componenteChave) {
     await sincronizarPecas(bikeId);
 
     const [bike, componente] = await Promise.all([
@@ -184,13 +206,39 @@ async function registrarTroca({ bikeId, componenteChave, km, data }) {
             where: { chave: componenteChave }
         })
     ]);
-
     if (!bike || !componente) return null;
 
     const peca = await prisma.peca.findFirst({
         where: { bikeId, componenteId: componente.id }
     });
     if (!peca) return null;
+
+    return { bike, componente, peca };
+}
+
+/* Recusa uma troca com km menor que o km de instalação da peça (registro incorreto) */
+async function validarTroca({ bikeId, componenteChave, km }) {
+    const encontrado = await buscarPeca(bikeId, componenteChave);
+    if (!encontrado) throw new ErroValidacao('Componente não encontrado nesta bike', 404);
+
+    const { peca, componente } = encontrado;
+    if (Number(km) < peca.kmInstalacao) {
+        throw new ErroValidacao(
+            `O km informado (${km}) é menor que o km em que ${componente.nome.toLowerCase()} foi instalado(a) (${peca.kmInstalacao} km).`
+        );
+    }
+    return encontrado;
+}
+
+/*
+  Registra a troca: calcula quanto a peça anterior durou e reinicia o desgaste.
+  A duração só alimenta a média da comunidade quando a troca foi por desgaste
+  e a peça tinha histórico conhecido (itens 11 e 12).
+*/
+async function registrarTroca({ bikeId, componenteChave, km, data, motivo, manutencaoId }) {
+    const encontrado = await buscarPeca(bikeId, componenteChave);
+    if (!encontrado) return null;
+    const { bike, componente, peca } = encontrado;
 
     // Calcula quanto a peça substituída durou antes de zerar os contadores
     let duracaoReal = 0;
@@ -203,23 +251,34 @@ async function registrarTroca({ bikeId, componenteChave, km, data }) {
         duracaoReal = Number(km) - peca.kmInstalacao;
     }
 
-    if (duracaoReal > 0) {
+    const alimentaMedia = trocaAlimentaMedia({
+        motivo,
+        historicoConhecido: peca.historicoConhecido,
+        duracao: duracaoReal
+    });
+
+    if (alimentaMedia) {
         await comunidadeService.registrarAmostra({
             componenteId: componente.id,
             tipoBike: bike.modeloBike?.tipo,
             unidade: componente.unidade,
-            duracao: duracaoReal
+            duracao: duracaoReal,
+            manutencaoId
         });
     }
 
-    return await prisma.peca.update({
+    // Depois da troca, a peça nova tem histórico conhecido
+    const pecaAtualizada = await prisma.peca.update({
         where: { id: peca.id },
-        data: { kmInstalacao: km, ultimaManutencao: data }
+        data: { kmInstalacao: km, ultimaManutencao: data, historicoConhecido: true }
     });
+
+    return { peca: pecaAtualizada, duracao: duracaoReal, alimentouMedia: alimentaMedia };
 }
 
 export default {
     sincronizarPecas,
     getStatusByBike,
+    validarTroca,
     registrarTroca
 };

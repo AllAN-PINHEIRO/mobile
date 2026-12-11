@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import axios from 'axios';
@@ -9,6 +9,15 @@ import { getBikeId } from '@/utils/bike';
 type TipoManutencao = 'rotina' | 'troca';
 type ModoKm = 'somar' | 'total';
 type Componente = { id: string; chave: string; nome: string };
+type MotivoTroca = 'desgaste' | 'acidente' | 'defeito' | 'melhoria';
+
+// Só as trocas por desgaste entram na média da comunidade
+const MOTIVOS: { valor: MotivoTroca; rotulo: string }[] = [
+  { valor: 'desgaste', rotulo: 'Desgaste' },
+  { valor: 'acidente', rotulo: 'Acidente' },
+  { valor: 'defeito', rotulo: 'Defeito' },
+  { valor: 'melhoria', rotulo: 'Melhoria (upgrade)' },
+];
 
 export default function CadastroManutencao() {
   const router = useRouter();
@@ -24,6 +33,7 @@ export default function CadastroManutencao() {
   const [componentes, setComponentes] = useState<Componente[]>([]);
   const [componenteChave, setComponenteChave] = useState('');
   const [marcaNova, setMarcaNova] = useState('');
+  const [motivo, setMotivo] = useState<MotivoTroca | ''>('');
 
   const [enviando, setEnviando] = useState(false);
 
@@ -63,6 +73,24 @@ export default function CadastroManutencao() {
       return;
     }
 
+    if (tipo === 'troca' && !motivo) {
+      alert('Informe o motivo da troca.');
+      return;
+    }
+
+    const partesData = data.split('/');
+    if (partesData.length !== 3 || partesData[2].length !== 4) {
+      alert('Informe a data no formato DD/MM/AAAA.');
+      return;
+    }
+    const dataInformada = `${partesData[2]}-${partesData[1].padStart(2, '0')}-${partesData[0].padStart(2, '0')}`;
+    const hoje = new Date();
+    const hojeTexto = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
+    if (dataInformada > hojeTexto) {
+      alert('A data da manutenção não pode ser uma data futura.');
+      return;
+    }
+
     const valorDigitado = parseFloat(kmAtual.replace(',', '.'));
     if (isNaN(valorDigitado) || valorDigitado < 0) {
       alert('Informe a quilometragem apenas com números válidos.');
@@ -79,6 +107,23 @@ export default function CadastroManutencao() {
       return;
     }
 
+    // Evita que um erro de digitação aumente o odômetro sem o usuário perceber
+    if (kmFinal > odometroBike) {
+      Alert.alert(
+        'Confirmar quilometragem',
+        `O odômetro da bike vai passar de ${Number(odometroBike.toFixed(2))} km para ${kmFinal} km. Confirma?`,
+        [
+          { text: 'Cancelar', style: 'cancel' },
+          { text: 'Confirmar', onPress: () => enviar(kmFinal, dataInformada) },
+        ]
+      );
+      return;
+    }
+
+    enviar(kmFinal, dataInformada);
+  }
+
+  async function enviar(kmFinal: number, dataInformada: string) {
     setEnviando(true);
 
     try {
@@ -89,11 +134,8 @@ export default function CadastroManutencao() {
         return;
       }
 
-      const partesData = data.split('/');
-      let dataIso = new Date().toISOString();
-      if (partesData.length === 3) {
-        dataIso = new Date(`${partesData[2]}-${partesData[1]}-${partesData[0]}T12:00:00Z`).toISOString();
-      }
+      const dataIso = new Date(`${dataInformada}T12:00:00Z`).toISOString();
+      const rotuloMotivo = MOTIVOS.find((m) => m.valor === motivo)?.rotulo ?? '';
 
       const nomePeca = componentes.find((c) => c.chave === componenteChave)?.nome ?? '';
 
@@ -104,10 +146,11 @@ export default function CadastroManutencao() {
         titulo: tipo === 'troca' ? `Troca de ${nomePeca}` : 'Manutenção de Rotina',
         descricao:
           tipo === 'troca'
-            ? `Peça: ${nomePeca}. Marca: ${marcaNova || 'Não informada'}. ${descricao}`
+            ? `Peça: ${nomePeca}. Motivo: ${rotuloMotivo}. Marca: ${marcaNova || 'Não informada'}. ${descricao}`
             : descricao,
         data: dataIso,
         componenteChave: tipo === 'troca' ? componenteChave : undefined,
+        motivo: tipo === 'troca' ? motivo : undefined,
       };
 
       await axios.post(`${API_URL}/manutencoes`, payload);
@@ -116,7 +159,7 @@ export default function CadastroManutencao() {
       router.back();
     } catch (error: any) {
       console.log('Erro ao salvar:', error?.message);
-      alert('Erro ao salvar a manutenção no servidor.');
+      alert(error?.response?.data?.error ?? 'Erro ao salvar a manutenção no servidor.');
     } finally {
       setEnviando(false);
     }
@@ -206,6 +249,24 @@ export default function CadastroManutencao() {
                 );
               })}
             </View>
+            <Text style={styles.labelDestaque}>Motivo da troca</Text>
+            <View style={styles.chipsContainer}>
+              {MOTIVOS.map((m) => {
+                const selecionado = motivo === m.valor;
+                return (
+                  <TouchableOpacity
+                    key={m.valor}
+                    style={[styles.chip, selecionado && styles.chipAtivo]}
+                    onPress={() => setMotivo(m.valor)}
+                  >
+                    <Text style={[styles.chipText, selecionado && styles.chipTextAtivo]}>{m.rotulo}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            <Text style={styles.dicaMotivo}>
+              Só as trocas por desgaste entram na média da comunidade.
+            </Text>
             <Text style={styles.labelDestaque}>Marca / Modelo Novo (Opcional)</Text>
             <TextInput style={styles.input} placeholder="Ex: Shimano HG53" value={marcaNova} onChangeText={setMarcaNova} />
           </View>
@@ -219,7 +280,7 @@ export default function CadastroManutencao() {
         <Text style={styles.label}>Descrição / Observações</Text>
         <TextInput
           style={[styles.input, styles.textArea]}
-          placeholder={tipo === 'rotina' ? 'Ex: Lubrificação da corrente.' : 'Motivo da troca.'}
+          placeholder={tipo === 'rotina' ? 'Ex: Lubrificação da corrente.' : 'Detalhes da troca.'}
           value={descricao}
           onChangeText={setDescricao}
           multiline
@@ -261,6 +322,7 @@ const styles = StyleSheet.create({
   dicaContainer: { flexDirection: 'row', backgroundColor: '#EAEAEA', padding: 15, borderRadius: 8, marginBottom: 20, alignItems: 'center' },
   dicaText: { flex: 1, marginLeft: 10, color: '#555', fontSize: 13, lineHeight: 18 },
   saveButton: { backgroundColor: '#007AFF', padding: 16, borderRadius: 12, alignItems: 'center', marginTop: 20, shadowColor: '#007AFF', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 5 },
+  dicaMotivo: { fontSize: 12, color: '#005bb5', marginTop: -8, marginBottom: 12 },
   chipsContainer: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 15 },
   chip: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#B3D4FF', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, marginRight: 8, marginBottom: 8 },
   chipAtivo: { backgroundColor: '#007AFF', borderColor: '#007AFF' },
