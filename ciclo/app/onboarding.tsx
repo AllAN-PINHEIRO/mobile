@@ -182,11 +182,8 @@ function atualizarDetalhe(chave: string, campo: keyof DetalhePeca, valor: string
         bikeNova: nova,
       });
 
-      // Guarda a bike ativa caso ainda não exista uma
-      const jaTemBike = await AsyncStorage.getItem('@bike_id');
-      if (!jaTemBike) {
-        await AsyncStorage.setItem('@bike_id', String(response.data.id));
-      }
+      // A bike recém-cadastrada passa a ser a bike ativa, para que as telas mostrem os dados dela
+      await AsyncStorage.setItem('@bike_id', String(response.data.id));
 
       // Lógica de redirecionamento dinâmico
       if (isNovaBike) {

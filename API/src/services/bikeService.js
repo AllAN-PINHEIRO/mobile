@@ -10,6 +10,15 @@ async function getBikesByUserId(userId) {
     });
 }
 
+/* Datas só com dia (AAAA-MM-DD) são gravadas ao meio-dia UTC, como na tela de manutenção,
+   para não aparecerem com um dia a menos no fuso do Brasil */
+function lerData(valor) {
+    if (typeof valor === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(valor)) {
+        return new Date(`${valor}T12:00:00Z`);
+    }
+    return new Date(valor);
+}
+
 /*crio a bike reaproveitando ou cadastrando o modelo no catálogo, e já crio uma peça para cada componente do catálogo.
   bikeNova = true quando a bike nunca foi usada: todas as peças começam no km 0 com histórico conhecido.
   pecas = componentes com manutenção recente informada no onboarding: { chave, data, kmInstalacao? }
@@ -21,7 +30,7 @@ async function createBike({ userId, apelido, ano, modelo, marca, tipo, kmAtual, 
     const informadas = new Map((pecas ?? []).map((p) => [p.chave, p]));
 
     for (const info of informadas.values()) {
-        const dataInfo = new Date(info.data);
+        const dataInfo = lerData(info.data);
         if (isNaN(dataInfo.getTime())) {
             throw new ErroValidacao(`Data inválida para ${info.chave}`);
         }
@@ -39,7 +48,7 @@ async function createBike({ userId, apelido, ano, modelo, marca, tipo, kmAtual, 
     // Se o app não informar bikeNova (versão antiga), a bike com 0 km é tratada como nova
     const nova = bikeNova === undefined || bikeNova === null ? km === 0 : bikeNova === true;
 
-    return await prisma.bike.create({
+    const bike = await prisma.bike.create({
         data: {
             apelido,
             ano,
@@ -57,7 +66,7 @@ async function createBike({ userId, apelido, ano, modelo, marca, tipo, kmAtual, 
                             nome: c.nome,
                             componenteId: c.id,
                             kmInstalacao,
-                            ultimaManutencao: new Date(info.data),
+                            ultimaManutencao: lerData(info.data),
                             criadaEm: new Date(),
                             historicoConhecido: true
                         };
@@ -74,6 +83,27 @@ async function createBike({ userId, apelido, ano, modelo, marca, tipo, kmAtual, 
         },
         include: { modeloBike: true, pecas: true }
     });
+
+    // Registra no histórico as manutenções informadas no cadastro, para que apareçam na linha do tempo.
+    // Elas não alimentam a média da comunidade, pois a duração da peça anterior é desconhecida.
+    for (const c of componentes) {
+        const info = informadas.get(c.chave);
+        if (!info) continue;
+        const kmInfo = info.kmInstalacao != null && info.kmInstalacao !== '' ? Number(info.kmInstalacao) : km;
+        await prisma.historicoManutencao.create({
+            data: {
+                titulo: `Informada no cadastro: ${c.nome}`,
+                descricao: 'Troca ou manutenção informada no cadastro da bike. Não entra na média da comunidade.',
+                km: kmInfo,
+                data: lerData(info.data),
+                tipo: 'troca',
+                componenteChave: c.chave,
+                bikeId: bike.id
+            }
+        });
+    }
+
+    return bike;
 }
 
 export default {
