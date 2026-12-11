@@ -14,8 +14,8 @@ export default function Perfil() {
           source={{ uri: 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png' }} 
           style={styles.profileImage} 
         />
-        <Text style={styles.userName}>Vasco da gama</Text>
-        <Text style={styles.userEmail}>seila@email.com</Text>
+        <Text style={styles.userName}>TESTE</Text>
+        <Text style={styles.userEmail}>TESTE@email.com</Text>
       </View>
 
       {/* menu */}
