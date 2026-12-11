@@ -1,55 +1,53 @@
 import prisma from '../lib/prisma.js';
 import { normalizarTipo } from '../constants/tiposBike.js';
+import { calcularMedia, N_MIN } from './regrasComunidade.js';
 
-/* Registra uma amostra real de durabilidade quando um usuário troca uma peça */
-async function registrarAmostra({ componenteId, tipoBike, unidade, duracao }) {
+/*
+  Registra uma amostra real de durabilidade quando um usuário troca uma peça por desgaste.
+  A amostra é guardada individualmente (sem identificar o usuário) e a média do par
+  (componente, categoria) é recalculada com o filtro de valores discrepantes.
+*/
+async function registrarAmostra({ componenteId, tipoBike, unidade, duracao, manutencaoId }) {
     if (!componenteId || !duracao || duracao <= 0) return null;
 
     const tipoNormalizado = normalizarTipo(tipoBike);
 
-    const existente = await prisma.mediaComunidade.findUnique({
-        where: {
-            componenteId_tipoBike: {
-                componenteId,
-                tipoBike: tipoNormalizado
-            }
+    await prisma.amostraComunidade.create({
+        data: {
+            componenteId,
+            tipoBike: tipoNormalizado,
+            unidade,
+            duracao,
+            manutencaoId: manutencaoId ?? undefined
         }
     });
 
-    if (!existente) {
-        return await prisma.mediaComunidade.create({
-            data: {
-                componenteId,
-                tipoBike: tipoNormalizado,
-                unidade,
-                somaDuracao: duracao,
-                totalTrocas: 1,
-                mediaVidaUtil: duracao,
-                menorDuracao: duracao,
-                maiorDuracao: duracao
-            }
-        });
-    }
+    return await recalcularMedia({ componenteId, tipoBike: tipoNormalizado, unidade });
+}
 
-    const novoTotal = existente.totalTrocas + 1;
-    const novaSoma = existente.somaDuracao + duracao;
-    const novaMedia = novaSoma / novoTotal;
-    const menorDuracao = existente.menorDuracao != null
-        ? Math.min(existente.menorDuracao, duracao)
-        : duracao;
-    const maiorDuracao = existente.maiorDuracao != null
-        ? Math.max(existente.maiorDuracao, duracao)
-        : duracao;
+/* Recalcula a média do par (componente, categoria) a partir de todas as amostras guardadas */
+async function recalcularMedia({ componenteId, tipoBike, unidade }) {
+    const amostras = await prisma.amostraComunidade.findMany({
+        where: { componenteId, tipoBike }
+    });
+    const resultado = calcularMedia(amostras.map((a) => a.duracao));
+    if (resultado.total === 0) return null;
 
-    return await prisma.mediaComunidade.update({
-        where: { id: existente.id },
-        data: {
-            somaDuracao: novaSoma,
-            totalTrocas: novoTotal,
-            mediaVidaUtil: novaMedia,
-            menorDuracao,
-            maiorDuracao
-        }
+    const dados = {
+        unidade,
+        somaDuracao: resultado.soma,
+        totalTrocas: resultado.total,
+        mediaVidaUtil: resultado.media,
+        menorDuracao: resultado.menor,
+        maiorDuracao: resultado.maior,
+        amostrasConsideradas: resultado.consideradas.length,
+        amostrasDescartadas: resultado.descartadas.length
+    };
+
+    return await prisma.mediaComunidade.upsert({
+        where: { componenteId_tipoBike: { componenteId, tipoBike } },
+        create: { componenteId, tipoBike, ...dados },
+        update: dados
     });
 }
 
@@ -72,6 +70,9 @@ async function listarPorTipo(tipoBike) {
             unidade: r.unidade,
             mediaVidaUtil: Math.round(r.mediaVidaUtil * 10) / 10,
             totalTrocas: r.totalTrocas,
+            minimoRegistros: N_MIN,
+            suficiente: r.totalTrocas >= N_MIN,
+            amostrasDescartadas: r.amostrasDescartadas ?? 0,
             menorDuracao: r.menorDuracao != null ? Math.round(r.menorDuracao * 10) / 10 : null,
             maiorDuracao: r.maiorDuracao != null ? Math.round(r.maiorDuracao * 10) / 10 : null,
             atualizadoEm: r.atualizadoEm
@@ -92,6 +93,7 @@ async function listarTodas() {
 
 export default {
     registrarAmostra,
+    recalcularMedia,
     listarPorTipo,
     listarTodas
 };

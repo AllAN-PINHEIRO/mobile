@@ -1,5 +1,6 @@
 import prisma from '../lib/prisma.js';
 import modeloBikeService from './modeloBikeService.js';
+import { dataFutura, ErroValidacao } from './regrasComunidade.js';
 /* Este arquivo contém os serviços relacionados às bikes dos usuários */
 
 async function getBikesByUserId(userId) {
@@ -10,15 +11,33 @@ async function getBikesByUserId(userId) {
 }
 
 /*crio a bike reaproveitando ou cadastrando o modelo no catálogo, e já crio uma peça para cada componente do catálogo.
+  bikeNova = true quando a bike nunca foi usada: todas as peças começam no km 0 com histórico conhecido.
   pecas = componentes com manutenção recente informada no onboarding: { chave, data, kmInstalacao? }
   - componente informado sem km de instalação: assume o km atual da bike
-  - componente não informado: conta o desgaste desde o km 0 da bike*/
-async function createBike({ userId, apelido, ano, modelo, marca, tipo, kmAtual, pecas }) {
+  - bike usada e componente não informado: histórico desconhecido (item 11). A peça passa a contar
+    o uso a partir do cadastro, aparece como "a verificar" e sua primeira troca não entra na média.*/
+async function createBike({ userId, apelido, ano, modelo, marca, tipo, kmAtual, pecas, bikeNova }) {
+    const km = Number(kmAtual) || 0;
+    const informadas = new Map((pecas ?? []).map((p) => [p.chave, p]));
+
+    for (const info of informadas.values()) {
+        const dataInfo = new Date(info.data);
+        if (isNaN(dataInfo.getTime())) {
+            throw new ErroValidacao(`Data inválida para ${info.chave}`);
+        }
+        if (dataFutura(dataInfo)) {
+            throw new ErroValidacao(`A data informada para ${info.chave} não pode ser uma data futura.`);
+        }
+        if (info.kmInstalacao != null && info.kmInstalacao !== '' && Number(info.kmInstalacao) > km) {
+            throw new ErroValidacao(`O km de instalação de ${info.chave} não pode ser maior que o km atual da bike (${km} km).`);
+        }
+    }
+
     const modeloBike = await modeloBikeService.findOrCreateModelo({ modelo, marca, tipo });
     const componentes = await prisma.componenteReferencia.findMany();
 
-    const km = Number(kmAtual) || 0;
-    const informadas = new Map((pecas ?? []).map((p) => [p.chave, p]));
+    // Se o app não informar bikeNova (versão antiga), a bike com 0 km é tratada como nova
+    const nova = bikeNova === undefined || bikeNova === null ? km === 0 : bikeNova === true;
 
     return await prisma.bike.create({
         data: {
@@ -30,15 +49,25 @@ async function createBike({ userId, apelido, ano, modelo, marca, tipo, kmAtual, 
             pecas: {
                 create: componentes.map((c) => {
                     const info = informadas.get(c.chave);
-                    const kmInstalacao = info
-                        ? (info.kmInstalacao != null && info.kmInstalacao !== '' ? Number(info.kmInstalacao) : km)
-                        : 0;
+                    if (info) {
+                        const kmInstalacao = info.kmInstalacao != null && info.kmInstalacao !== ''
+                            ? Number(info.kmInstalacao)
+                            : km;
+                        return {
+                            nome: c.nome,
+                            componenteId: c.id,
+                            kmInstalacao,
+                            ultimaManutencao: new Date(info.data),
+                            criadaEm: new Date(),
+                            historicoConhecido: true
+                        };
+                    }
                     return {
                         nome: c.nome,
                         componenteId: c.id,
-                        kmInstalacao,
-                        ultimaManutencao: info ? new Date(info.data) : undefined,
-                        criadaEm: new Date()
+                        kmInstalacao: nova ? 0 : km,
+                        criadaEm: new Date(),
+                        historicoConhecido: nova
                     };
                 })
             }
