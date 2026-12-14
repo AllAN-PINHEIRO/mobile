@@ -8,7 +8,8 @@ router.post('/usuario', userController.create);
 
 router.post('/login', userController.login);
 
-router.get('/usuario', userController.getAll);
+/* a rota GET /usuario (listar todos os usuários) foi retirada: o app não usa e,
+   com a API publicada, ela exporia nome e email de todos os cadastrados */
 
 router.delete('/usuario/:id', userController.remove);
 

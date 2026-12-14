@@ -22,10 +22,9 @@ Projeto desenvolvido como Trabalho de Conclusão de Curso de Análise e Desenvol
 ```bash
 cd API
 npm install
-npm install dotenv          # usado por prisma.config.ts
 ```
 
-Crie o arquivo `API/.env`:
+Crie o arquivo `API/.env` (há um modelo em `API/.env.example`):
 
 ```
 DATABASE_URL="mongodb+srv://USUARIO:SENHA@SERVIDOR/NOME_DO_BANCO"
@@ -51,7 +50,7 @@ Para rodar os testes automatizados:
 npm test
 ```
 
-Inicie o servidor (porta 3000):
+Inicie o servidor (porta 3000, ou a definida na variável `PORT`):
 
 ```bash
 npm run dev
@@ -64,13 +63,34 @@ cd ciclo
 npm install
 ```
 
-Edite `ciclo/constants/api.ts` e coloque em `API_URL` o endereço IP do computador que está rodando a API, por exemplo `http://192.168.0.10:3000`. O celular e o computador precisam estar na mesma rede.
+O endereço da API vem da variável `EXPO_PUBLIC_API_URL`. Para desenvolver, crie `ciclo/.env.local` com o endereço da API publicada (por exemplo `EXPO_PUBLIC_API_URL=https://ciclo-api.onrender.com`) ou com o IP do computador que roda a API local (por exemplo `http://192.168.0.10:3000`, com celular e computador na mesma rede). Sem esse arquivo, vale o IP definido em `ciclo/constants/api.ts`.
 
 ```bash
 npx expo start
 ```
 
 Leia o QR Code com o Expo Go.
+
+## Publicação (API com endereço fixo e APK)
+
+A API é publicada no [Render](https://render.com) a partir do arquivo `render.yaml` (plano gratuito) e usa o banco no MongoDB Atlas:
+
+1. No MongoDB Atlas, em Network Access, libere o acesso de `0.0.0.0/0` (o plano gratuito do Render não tem IP fixo).
+2. No Render, crie um Blueprint apontando para este repositório e informe `DATABASE_URL` quando for pedido.
+3. Ao terminar o deploy, a API responde em `https://ciclo-api.onrender.com` (o nome pode mudar se já estiver em uso; confira no painel e ajuste o `ciclo/eas.json`).
+
+No plano gratuito a API "dorme" depois de 15 minutos sem uso e a primeira requisição seguinte pode levar cerca de um minuto.
+
+O APK do aplicativo é gerado pelo EAS Build, já apontando para a API publicada (variável `EXPO_PUBLIC_API_URL` no `ciclo/eas.json`):
+
+```bash
+cd ciclo
+npm install -g eas-cli
+eas login
+eas build -p android --profile preview
+```
+
+Ao final, o EAS mostra um link e um QR Code para baixar o APK.
 
 ## Principais rotas da API
 
