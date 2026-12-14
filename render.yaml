@@ -1,0 +1,17 @@
+# Configuração de deploy da API no Render (https://render.com).
+# No painel do Render: New > Blueprint > escolher este repositório.
+# O valor de DATABASE_URL é pedido na criação (não fica no repositório).
+services:
+  - type: web
+    name: ciclo-api
+    runtime: node
+    plan: free
+    rootDir: API
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: NODE_VERSION
+        value: "22"
