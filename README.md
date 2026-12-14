@@ -63,7 +63,7 @@ cd ciclo
 npm install
 ```
 
-O endereço da API vem da variável `EXPO_PUBLIC_API_URL`. Para desenvolver, crie `ciclo/.env.local` com o endereço da API publicada (por exemplo `EXPO_PUBLIC_API_URL=https://ciclo-api.onrender.com`) ou com o IP do computador que roda a API local (por exemplo `http://192.168.0.10:3000`, com celular e computador na mesma rede). Sem esse arquivo, vale o IP definido em `ciclo/constants/api.ts`.
+O endereço da API vem da variável `EXPO_PUBLIC_API_URL`. Para desenvolver, crie `ciclo/.env.local` com o endereço da API publicada (por exemplo `EXPO_PUBLIC_API_URL=https://ciclo-api.onrender.com`) ou com o IP do computador que roda a API local (por exemplo `http://192.168.0.10:3000`, com celular e computador na mesma rede). Sem esse arquivo, vale a API publicada definida em `ciclo/constants/api.ts`.
 
 ```bash
 npx expo start
@@ -91,6 +91,17 @@ eas build -p android --profile preview
 ```
 
 Ao final, o EAS mostra um link e um QR Code para baixar o APK.
+
+### Atualizar o app instalado sem novo APK (EAS Update)
+
+Mudanças só no código (telas, textos, regras em TypeScript) chegam ao app já instalado, que baixa a atualização ao ser aberto e a aplica na abertura seguinte:
+
+```bash
+cd ciclo
+eas update --channel preview --message "descrição da mudança"
+```
+
+É preciso gerar um APK novo quando mudar algo nativo: `app.json` (nome, ícone, modo claro/escuro, permissões), instalação ou atualização de bibliotecas nativas, ou a `version` do app (a atualização só vale para APKs da mesma versão). Antes de `eas update`, não deixe um `ciclo/.env.local` apontando para a API local.
 
 ## Principais rotas da API
 

@@ -1,8 +1,10 @@
 {
   "expo": {
     "updates": {
-      "enabled": false,
-      "checkAutomatically": "ON_ERROR_RECOVERY"
+      "enabled": true,
+      "url": "https://u.expo.dev/44f9fd8e-2234-436e-a214-c3862e5fa064",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
     },
     "name": "ciclo",
     "slug": "ciclo",
@@ -10,7 +12,7 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "ciclo",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true
@@ -54,6 +56,9 @@
       "eas": {
         "projectId": "44f9fd8e-2234-436e-a214-c3862e5fa064"
       }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
     }
   }
 }

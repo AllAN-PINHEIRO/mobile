@@ -192,7 +192,7 @@ export default function CadastroManutencao() {
         </View>
 
         <Text style={styles.label}>Data</Text>
-        <TextInput
+        <TextInput placeholderTextColor="#8A8A8A"
           style={styles.input}
           placeholder="DD/MM/AAAA"
           value={data}
@@ -224,7 +224,7 @@ export default function CadastroManutencao() {
           </TouchableOpacity>
         </View>
 
-        <TextInput
+        <TextInput placeholderTextColor="#8A8A8A"
           style={styles.input}
           placeholder={modoKm === 'somar' ? 'Ex: 50 (km rodados desde o último registro)' : 'Ex: 150 (total da bike)'}
           value={kmAtual}
@@ -268,7 +268,7 @@ export default function CadastroManutencao() {
               Só as trocas por desgaste entram na média da comunidade.
             </Text>
             <Text style={styles.labelDestaque}>Marca / Modelo Novo (Opcional)</Text>
-            <TextInput style={styles.input} placeholder="Ex: Shimano HG53" value={marcaNova} onChangeText={setMarcaNova} />
+            <TextInput placeholderTextColor="#8A8A8A" style={styles.input} placeholder="Ex: Shimano HG53" value={marcaNova} onChangeText={setMarcaNova} />
           </View>
         ) : (
           <View style={styles.dicaContainer}>
@@ -278,7 +278,7 @@ export default function CadastroManutencao() {
         )}
 
         <Text style={styles.label}>Descrição / Observações</Text>
-        <TextInput
+        <TextInput placeholderTextColor="#8A8A8A"
           style={[styles.input, styles.textArea]}
           placeholder={tipo === 'rotina' ? 'Ex: Lubrificação da corrente.' : 'Detalhes da troca.'}
           value={descricao}
@@ -315,7 +315,7 @@ const styles = StyleSheet.create({
   modoKmBtnAtivo: { backgroundColor: '#fff' },
   modoKmText: { fontSize: 13, fontWeight: '600', color: '#666' },
   modoKmTextAtivo: { color: '#007AFF', fontWeight: 'bold' },
-  input: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 15, marginBottom: 15, fontSize: 16 },
+  input: { backgroundColor: '#fff', color: '#111', borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 15, marginBottom: 15, fontSize: 16 },
   textArea: { height: 100 },
   cardDestaque: { backgroundColor: '#E5F1FF', padding: 15, borderRadius: 12, marginBottom: 15, borderWidth: 1, borderColor: '#B3D4FF' },
   labelDestaque: { fontSize: 15, fontWeight: 'bold', color: '#005bb5', marginBottom: 8 },

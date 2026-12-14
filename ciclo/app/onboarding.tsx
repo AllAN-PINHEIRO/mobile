@@ -253,7 +253,7 @@ function atualizarDetalhe(chave: string, campo: keyof DetalhePeca, valor: string
 
       {etapa === 'modelo' && (
         <View>
-          <TextInput
+          <TextInput placeholderTextColor="#8A8A8A"
             style={styles.input}
             placeholder="Modelo da bike"
             value={modelo}
@@ -286,7 +286,7 @@ function atualizarDetalhe(chave: string, campo: keyof DetalhePeca, valor: string
             <Text style={styles.voltar}>‹ Voltar</Text>
           </TouchableOpacity>
           <Text style={styles.pergunta}>Modelo novo, conte mais sobre ele:</Text>
-          <TextInput style={styles.input} placeholder="Marca" value={marca} onChangeText={setMarca} />
+          <TextInput placeholderTextColor="#8A8A8A" style={styles.input} placeholder="Marca" value={marca} onChangeText={setMarca} />
 
           <Text style={styles.rotulo}>Tipo da bike</Text>
           {TIPOS_BIKE.map((t) => {
@@ -312,15 +312,15 @@ function atualizarDetalhe(chave: string, campo: keyof DetalhePeca, valor: string
           <TouchableOpacity onPress={() => setEtapa(modeloReaproveitado ? 'modelo' : 'marca-tipo')}>
             <Text style={styles.voltar}>‹ Voltar</Text>
           </TouchableOpacity>
-          <TextInput style={styles.input} placeholder="Apelido da bike" value={apelido} onChangeText={setApelido} />
-          <TextInput
+          <TextInput placeholderTextColor="#8A8A8A" style={styles.input} placeholder="Apelido da bike" value={apelido} onChangeText={setApelido} />
+          <TextInput placeholderTextColor="#8A8A8A"
             style={styles.input}
             placeholder="Ano"
             value={ano}
             onChangeText={setAno}
             keyboardType="numeric"
           />
-          <TextInput
+          <TextInput placeholderTextColor="#8A8A8A"
             style={styles.input}
             placeholder="Km atual da bike (se souber)"
             value={kmAtual}
@@ -419,14 +419,14 @@ function atualizarDetalhe(chave: string, campo: keyof DetalhePeca, valor: string
             return (
               <View key={chave} style={styles.blocoPeca}>
                 <Text style={styles.rotulo}>{nome}</Text>
-                <TextInput
+                <TextInput placeholderTextColor="#8A8A8A"
                   style={styles.input}
                   placeholder="Data (DD/MM/AAAA)"
                   value={detalhe.data}
                   onChangeText={(v) => atualizarDetalhe(chave, 'data', v)}
                   keyboardType="numbers-and-punctuation"
                 />
-                <TextInput
+                <TextInput placeholderTextColor="#8A8A8A"
                   style={styles.input}
                   placeholder="Km da bike nessa data (opcional)"
                   value={detalhe.km}
@@ -453,7 +453,7 @@ const styles = StyleSheet.create({
   aviso: { fontSize: 13, color: '#666', marginBottom: 15, textAlign: 'center' },
   rotulo: { fontSize: 15, fontWeight: 'bold', color: '#333', marginBottom: 8 },
   voltar: { color: '#007AFF', marginBottom: 20 },
-  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 15, marginBottom: 15 },
+  input: { backgroundColor: '#fff', color: '#111', borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 15, marginBottom: 15, fontSize: 16 },
   sugestoes: { marginTop: -10, marginBottom: 15, borderWidth: 1, borderColor: '#eee', borderRadius: 8 },
   sugestaoItem: { padding: 12, borderBottomWidth: 1, borderBottomColor: '#eee' },
   button: { backgroundColor: '#007AFF', padding: 15, borderRadius: 8, alignItems: 'center', marginBottom: 15 },
