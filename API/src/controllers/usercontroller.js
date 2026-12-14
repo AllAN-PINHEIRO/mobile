@@ -1,10 +1,16 @@
 import userService from '../services/userService.js';
+import { verificarSenha } from '../lib/senha.js';
 /* Este arquivo contém os controladores relacionados aos usuários, que recebem as requisições e interagem com os serviços para processar os dados */
 
 /*crio o usuário e retorno o resultado da criação para o cliente*/
 async function create(req, res) {
-    console.log('Requisição recebida:', req.body);
-    const user = await userService.createUser(req.body);
+    const { name, email, password } = req.body;
+    if (!name || !email || !password) {
+        return res.status(400).json({ error: 'Nome, email e senha são obrigatórios' });
+    }
+    /* o log não mostra mais a senha */
+    console.log('Requisição de cadastro recebida:', { name, email });
+    const user = await userService.createUser({ name, email, password });
     res.status(201).json(user);
 }
 
@@ -14,7 +20,8 @@ async function getAll(req, res) {
     res.status(200).json(users);
 };
 
-/*verifico as credenciais do usuário e retorno os dados dele (sem a senha) se estiverem corretas*/
+/*verifico as credenciais do usuário comparando a senha digitada com o hash gravado e retorno os dados dele (sem a senha) se estiverem corretas.
+  Usuários antigos, com senha ainda em texto puro, passam a ter o hash gravado no primeiro login correto*/
 async function login(req, res) {
     const { email, password } = req.body;
     if (!email || !password) {
@@ -22,12 +29,18 @@ async function login(req, res) {
     }
 
     const user = await userService.findUserByEmail(email);
-    if (!user || user.password !== password) {
+    const { valida, precisaAtualizar } = user
+        ? await verificarSenha(password, user.password)
+        : { valida: false, precisaAtualizar: false };
+    if (!valida) {
         return res.status(401).json({ error: 'Email ou senha inválidos' });
     }
 
-    const { password: _senha, ...userSemSenha } = user;
-    res.status(200).json(userSemSenha);
+    if (precisaAtualizar) {
+        await userService.atualizarHashSenha(user.id, password);
+    }
+
+    res.status(200).json(userService.semSenha(user));
 }
 
 
