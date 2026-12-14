@@ -45,8 +45,10 @@ export default function Login() {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Login</Text>
-      <TextInput style={styles.input} placeholder="Email" value={email} onChangeText={setEmail} />
-      <TextInput style={styles.input} placeholder="Senha" value={senha} onChangeText={setSenha} secureTextEntry />
+      <Text style={styles.rotulo}>Email</Text>
+      <TextInput placeholderTextColor="#8A8A8A" style={styles.input} placeholder="seuemail@exemplo.com" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
+      <Text style={styles.rotulo}>Senha</Text>
+      <TextInput placeholderTextColor="#8A8A8A" style={styles.input} placeholder="Sua senha" value={senha} onChangeText={setSenha} secureTextEntry />
       <TouchableOpacity style={styles.button} onPress={handleLogin}>
         <Text style={styles.buttonText}>Entrar</Text>
       </TouchableOpacity>
@@ -60,7 +62,8 @@ export default function Login() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#fff', justifyContent: 'center', padding: 20 },
   title: { fontSize: 32, fontWeight: 'bold', marginBottom: 30, textAlign: 'center' },
-  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 15, marginBottom: 15 },
+  rotulo: { fontSize: 14, fontWeight: '600', color: '#333', marginBottom: 6 },
+  input: { backgroundColor: '#fff', color: '#111', borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 15, marginBottom: 15, fontSize: 16 },
   button: { backgroundColor: '#007AFF', padding: 15, borderRadius: 8, alignItems: 'center', marginBottom: 15 },
   buttonText: { color: '#fff', fontWeight: 'bold', fontSize: 16 },
   link: { textAlign: 'center', color: '#007AFF' },
