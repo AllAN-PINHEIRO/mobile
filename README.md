@@ -63,7 +63,7 @@ cd ciclo
 npm install
 ```
 
-O endereço da API vem da variável `EXPO_PUBLIC_API_URL`. Para desenvolver, crie `ciclo/.env.local` com o endereço da API publicada (por exemplo `EXPO_PUBLIC_API_URL=https://ciclo-api.onrender.com`) ou com o IP do computador que roda a API local (por exemplo `http://192.168.0.10:3000`, com celular e computador na mesma rede). Sem esse arquivo, vale o IP definido em `ciclo/constants/api.ts`.
+O endereço da API vem da variável `EXPO_PUBLIC_API_URL`. Para desenvolver, crie `ciclo/.env.local` com o endereço da API publicada (por exemplo `EXPO_PUBLIC_API_URL=https://ciclo-api-1unk.onrender.com`) ou com o IP do computador que roda a API local (por exemplo `http://192.168.0.10:3000`, com celular e computador na mesma rede). Sem esse arquivo, vale o IP definido em `ciclo/constants/api.ts`.
 
 ```bash
 npx expo start
@@ -77,7 +77,7 @@ A API é publicada no [Render](https://render.com) a partir do arquivo `render.y
 
 1. No MongoDB Atlas, em Network Access, libere o acesso de `0.0.0.0/0` (o plano gratuito do Render não tem IP fixo).
 2. No Render, crie um Blueprint apontando para este repositório e informe `DATABASE_URL` quando for pedido.
-3. Ao terminar o deploy, a API responde em `https://ciclo-api.onrender.com` (o nome pode mudar se já estiver em uso; confira no painel e ajuste o `ciclo/eas.json`).
+3. Ao terminar o deploy, a API responde em `https://ciclo-api-1unk.onrender.com` (o nome pode mudar se já estiver em uso; confira no painel e ajuste o `ciclo/eas.json`).
 
 No plano gratuito a API "dorme" depois de 15 minutos sem uso e a primeira requisição seguinte pode levar cerca de um minuto.
 
