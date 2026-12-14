@@ -14,13 +14,13 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://ciclo-api.onrender.com"
+        "EXPO_PUBLIC_API_URL": "https://ciclo-api-1unk.onrender.com"
       }
     },
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://ciclo-api.onrender.com"
+        "EXPO_PUBLIC_API_URL": "https://ciclo-api-1unk.onrender.com"
       }
     }
   },
