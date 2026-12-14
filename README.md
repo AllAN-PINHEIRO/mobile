@@ -39,6 +39,18 @@ npx prisma db push
 node prisma/seed.js
 ```
 
+As senhas são gravadas apenas como hash (scrypt com salt aleatório, módulo `crypto` do Node). Se o banco já tiver usuários cadastrados antes dessa mudança, com senha em texto puro, eles continuam entrando normalmente e a senha de cada um é convertida no primeiro login. Para converter todas de uma vez:
+
+```bash
+node prisma/migrar-senhas.js
+```
+
+Para rodar os testes automatizados:
+
+```bash
+npm test
+```
+
 Inicie o servidor (porta 3000):
 
 ```bash
