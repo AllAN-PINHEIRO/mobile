@@ -44,14 +44,11 @@ export default function TabLayout() {
           ),
         }}
       />
+      {/* oficinas: oculta por enquanto (href: null tira a aba da barra) */}
       <Tabs.Screen
-        name="oficianas"
+        name="oficinas"
         options={{
-          title: 'oficinas',
-          headerShown: false,
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="construct-outline" size={size} color={color} />
-          ),
+          href: null,
         }}
       />
       <Tabs.Screen
