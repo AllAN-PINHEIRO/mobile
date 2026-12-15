@@ -8,7 +8,7 @@
     },
     "name": "ciclo",
     "slug": "ciclo",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "ciclo",
@@ -44,6 +44,13 @@
           "dark": {
             "backgroundColor": "#000000"
           }
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O Ciclo usa suas fotos para colocar a imagem do seu perfil.",
+          "cameraPermission": "O Ciclo usa a câmera para tirar a foto do seu perfil."
         }
       ]
     ],

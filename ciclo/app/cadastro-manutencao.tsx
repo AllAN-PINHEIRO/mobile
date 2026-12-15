@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, Alert, KeyboardAvoidingView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import axios from 'axios';
@@ -166,7 +166,7 @@ export default function CadastroManutencao() {
   }
 
   return (
-    <View style={styles.container}>
+    <KeyboardAvoidingView style={styles.container} behavior="padding">
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backButton} disabled={enviando}>
           <Ionicons name="arrow-back" size={24} color="#333" />
@@ -175,7 +175,7 @@ export default function CadastroManutencao() {
         <View style={{ width: 24 }} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         <View style={styles.selectorContainer}>
           <TouchableOpacity
             style={[styles.selectorButton, tipo === 'rotina' && styles.selectorButtonActive]}
@@ -292,7 +292,7 @@ export default function CadastroManutencao() {
           {enviando ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveButtonText}>Salvar Registro</Text>}
         </TouchableOpacity>
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

@@ -1,7 +1,8 @@
 import axios from 'axios';
 import { useEffect, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import TelaComTeclado from '@/components/TelaComTeclado';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { API_URL } from '@/constants/api';
@@ -245,7 +246,7 @@ function atualizarDetalhe(chave: string, campo: keyof DetalhePeca, valor: string
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <TelaComTeclado contentContainerStyle={styles.container}>
       {/* Título dinâmico que muda conforme a origem do usuário */}
       <Text style={styles.title}>
         {isNovaBike ? 'Cadastrar Nova Bike' : 'Cadastre sua primeira bike'}
@@ -442,7 +443,7 @@ function atualizarDetalhe(chave: string, campo: keyof DetalhePeca, valor: string
           </TouchableOpacity>
         </View>
       )}
-    </ScrollView>
+    </TelaComTeclado>
   );
 }
 
