@@ -30,6 +30,14 @@ async function findUserByEmail(email) {
     });
 }
 
+/* busca sem diferenciar maiúsculas e minúsculas (contas criadas antes da normalização do email) */
+async function findUserByEmailSemCaixa(email) {
+    return await prisma.user.findFirst({
+        where: { email: { equals: email, mode: 'insensitive' } },
+        include: { bikes: true }
+    });
+}
+
 async function deleteUser(id) {
     return await prisma.user.delete({
         where: { id }
@@ -61,6 +69,7 @@ export default {
     createUser,
     getAllUsers,
     findUserByEmail,
+    findUserByEmailSemCaixa,
     deleteUser,
     updateUser,
     atualizarHashSenha,
