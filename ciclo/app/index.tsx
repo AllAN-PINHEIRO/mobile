@@ -28,6 +28,9 @@ export default function Login() {
       
       
       await AsyncStorage.setItem('@user_id', String(usuario.id));
+      // guarda nome e email para mostrar na tela de perfil
+      await AsyncStorage.setItem('@user_name', usuario.name ?? '');
+      await AsyncStorage.setItem('@user_email', usuario.email ?? '');
 
       if (!usuario.bikes || usuario.bikes.length === 0) {
         router.replace({ pathname: '/onboarding', params: { userId: usuario.id } });

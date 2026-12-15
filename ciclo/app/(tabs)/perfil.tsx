@@ -1,10 +1,23 @@
-import React from 'react';
+import React, { useCallback, useState } from 'react';
 import { View, Text, StyleSheet, Image, TouchableOpacity } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 
 export default function Perfil() {
   const router = useRouter();
+  const [nome, setNome] = useState('');
+  const [email, setEmail] = useState('');
+
+  // carrega o nome e o email do usuário logado (gravados no login)
+  useFocusEffect(
+    useCallback(() => {
+      AsyncStorage.multiGet(['@user_name', '@user_email']).then(([[, n], [, e]]) => {
+        setNome(n ?? '');
+        setEmail(e ?? '');
+      });
+    }, [])
+  );
 //define um cabeçalho com imagem(mais tarde tenho que substituir para foto do usuario) e cria um menu com botão para o cadastro de bikes(ainda não tenho a tela de cadastro de bikes)
   return (
     <View style={styles.container}>
@@ -14,8 +27,8 @@ export default function Perfil() {
           source={{ uri: 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png' }} 
           style={styles.profileImage} 
         />
-        <Text style={styles.userName}>TESTE</Text>
-        <Text style={styles.userEmail}>TESTE@email.com</Text>
+        <Text style={styles.userName}>{nome}</Text>
+        <Text style={styles.userEmail}>{email}</Text>
       </View>
 
       {/* menu */}
